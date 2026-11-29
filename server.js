@@ -5,8 +5,6 @@ const http = require('http');
 const request = require('request');
 const puppeteer = require('puppeteer');
 const fs = require('fs')
-const bodyParser = require('body-parser');
-const exec = require('child_process').exec;
 
 const app = express();
   
@@ -70,48 +68,11 @@ app.use("/", function (req, res, next) {
 
 app.use(express.static(__dirname, {extensions:["html"]}));
 
-app.use(bodyParser.urlencoded({ extended: false }));
-
-app.set("renderPass", (process.argv.length > 2) ? process.argv[2] : "SuperSecretPassword");
-
 app.get("/roadside/map", (req, res) => res.redirect("/roadside/map.html"));
 
-//Rerender Button
-app.get("/internal/render", function (req, res) {
-  res.send(200, 
-    `
-    <form action="/internal/submitRender" method="post">
-      <label for="rendPass">Render Password:</label> <input id="rendPass" name="rendPass" type="password" />
-      <button type="submit">Render LCRA!</button>
-    </form>
-    `
-  );
-});
-
-app.get("/internal/renderSuccess", function (req, res) {
-  res.send(200, 
-    `
-It worked! LCRA is being rendered.
-<a href="/internal/render">Back</a>
-    `
-  );
-});
-
-app.post("/internal/submitRender", function (req, res) {
-  if (req.body.rendPass !== app.get("renderPass")) {
-    return setTimeout(function () {
-      res.send(401, "wrong password");
-    }, 5000);
-  }
-  //Start render
-  res.redirect(302, "/internal/renderSuccess");
-  exec("cd /home/server/roadsides-www/images;git pull;cd ../roadside-to-json;sh convert.sh;sudo kill `sudo lsof -t -i:8443`", function () {
-    exec("json-server /home/server/temp-api/roadsides.json --ro --port 8443 > /dev/null", function () {
-    });
-    setTimeout(function () {
-      exec("cd /home/server/roadsides-www;sudo -H -u server forever -m 0 start newprerender.js");
-    }, 10000);
-  });
+//Rerender Button (stubbed: the server no longer renders anything)
+app.all(["/internal/render", "/internal/renderSuccess", "/internal/submitRender"], function (req, res) {
+  res.status(410).send("Rendering is no longer available.");
 });
 
 app.get("/map/:map", (req, res, next) => {
